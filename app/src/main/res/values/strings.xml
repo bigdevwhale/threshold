@@ -101,6 +101,7 @@
     <string name="pick_link">A link</string>
     <string name="pick_link_b">A particular video, film, playlist or album. Easiest: in the app tap «Share» → Threshold. It opens right there, in its own app.</string>
     <string name="pick_url">Address</string>
+    <string name="pick_paste_none">There is no link in the clipboard. Copy it in the app with «Share» → «Copy link».</string>
     <string name="pick_paste">Paste from clipboard</string>
     <string name="pick_label">Name</string>
     <string name="pick_opens_in">Opens in %1$s</string>
@@ -129,6 +130,8 @@
     <string name="worlds_wild_sub">opens by itself</string>
     <string name="worlds_next">Mornings here: %1$d. Next level in %2$d.</string>
     <string name="worlds_top">Mornings here: %1$d. The world is fully open.</string>
+    <string name="worlds_shut">It opens once you have %1$d different finds. Now you have %2$d.</string>
+    <string name="world_next">Next to open is %1$s: %2$d different finds needed, you have %3$d.</string>
     <string name="worlds_residents">Residents</string>
     <string name="worlds_resident_locked">Someone else lives here: you\'ll meet at level %1$d</string>
     <string name="journal">Morning journal</string>
@@ -167,6 +170,7 @@
     <string name="al_chain">In %1$d min the portal leads on: %2$s</string>
     <string name="al_test">That was a test: nothing went into the journal.</string>
     <string name="al_no_finds">The portal had narrowed: nothing fell out this time.</string>
+    <string name="al_world_open">A new world has opened: %1$s</string>
     <string name="al_finds_one">Something fell out of the world</string>
     <string name="al_finds_two">The portal was wide: two finds fell out</string>
     <string name="al_how">How was waking up?</string>
@@ -239,5 +243,4 @@
     <string name="community_chat">StillCraft chat</string>
     <string name="community_support">Support Threshold</string>
     <string name="community_support_sub">for new worlds behind the portal</string>
-    <string name="pick_paste_none">There is no link in the clipboard. Copy it in the app with «Share» → «Copy link».</string>
 </resources>

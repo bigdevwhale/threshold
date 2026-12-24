@@ -28,8 +28,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
@@ -42,6 +44,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.threshold.R
@@ -63,14 +66,13 @@ import app.threshold.ui.art.ArchBox
 import app.threshold.ui.art.FindIcon
 import app.threshold.ui.art.portal
 import app.threshold.ui.art.rememberTime
+import app.threshold.ui.art.void
 import app.threshold.ui.art.world
 import app.threshold.ui.theme.C
 import app.threshold.ui.theme.Sans
 import app.threshold.ui.theme.Serif
 import app.threshold.ui.theme.T
-import kotlin.math.cos
 import kotlin.math.hypot
-import kotlin.math.sin
 
 private data class Node(val w: World, val c: Offset, val r: Float)
 
@@ -80,7 +82,8 @@ fun WorldsScreen(s: State, nav: Nav, world0: World?) {
     val ru = ctx.ru
     var open by remember { mutableStateOf(world0) }
     val time by rememberTime()
-    val measurer = rememberTextMeasurer()
+    // Room for every caption on the map: with the default of eight they would all be laid out anew each frame.
+    val measurer = rememberTextMeasurer(cacheSize = 32)
     var nodes by remember { mutableStateOf(emptyList<Node>()) }
     val center = Week.next(s, System.currentTimeMillis())?.let { Portal.morning(s, it.day).world }
     val known = World.entries.filter { it != World.WILD || (s.visits[it] ?: 0) > 0 || s.wild }
@@ -88,15 +91,21 @@ fun WorldsScreen(s: State, nav: Nav, world0: World?) {
         Column(Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(top = 14.dp, bottom = 24.dp)) {
             Text(stringResource(R.string.worlds_title), style = T.h1)
             Text(stringResource(R.string.worlds_sub), style = T.sub)
-            Canvas(Modifier.fillMaxWidth().height(470.dp).pointerInput(Unit) {
+            Canvas(Modifier.fillMaxWidth().height(560.dp).pointerInput(Unit) {
                 detectTapGestures { p -> nodes.firstOrNull { hypot(it.c.x - p.x, it.c.y - p.y) < it.r + 12.dp.toPx() }?.let { open = it.w } }
             }) {
                 val cx = size.width / 2; val cy = size.height / 2
+                // One world above the arch, four down each side, the wild one below.
                 val list = known.mapIndexed { i, w ->
-                    val a = -Math.PI / 2 + i * 2 * Math.PI / known.size
                     val lv = Portal.level(s.visits[w] ?: 0)
-                    val rad = minOf(size.width, size.height) * (if (w == World.WILD) 0.4f else 0.35f)
-                    Node(w, Offset(cx + cos(a).toFloat() * rad, cy + sin(a).toFloat() * rad * 1.08f), (if (w == World.WILD) 24 else 26 + lv * 2).dp.toPx())
+                    val side = size.width * 0.19f
+                    val at = when {
+                        w == World.WILD -> Offset(cx, 468.dp.toPx())
+                        i == 0 -> Offset(cx, 44.dp.toPx())
+                        i <= 4 -> Offset(size.width - side, (92 + (i - 1) * 122).dp.toPx())
+                        else -> Offset(side, (92 + (8 - i) * 122).dp.toPx())
+                    }
+                    Node(w, at, (if (w == World.WILD) 24 else 26 + lv * 2).dp.toPx())
                 }
                 nodes = list
                 list.forEach { n ->
@@ -109,16 +118,19 @@ fun WorldsScreen(s: State, nav: Nav, world0: World?) {
                 val me = measurer.measure(ctx.getString(R.string.worlds_you), T.small.copy(fontFamily = Sans, textAlign = TextAlign.Center))
                 drawText(me, topLeft = Offset(cx - me.size.width / 2, cy + 34.dp.toPx()))
                 list.forEach { n ->
-                    val accent = Color(n.w.accent)
+                    val shut = !Portal.worldOpen(s, n.w)
+                    val accent = Color(n.w.accent).copy(alpha = if (shut) 0.35f else 1f)
                     clipPath(Path().apply { addOval(Rect(n.c, n.r)) }) {
-                        translate(n.c.x - n.r * 1.3f, n.c.y - n.r * 1.6f) { world(n.w, n.r * 2.6f, n.r * 3.2f, time) }
+                        translate(n.c.x - n.r * 1.3f, n.c.y - n.r * 1.6f) { if (shut) void(n.r * 2.6f, n.r * 3.2f, time, n.w.accent, 1.6f) else world(n.w, n.r * 2.6f, n.r * 3.2f, time) }
                     }
-                    drawCircle(accent.copy(alpha = 0.25f), n.r, n.c, style = Stroke(7.dp.toPx()))
-                    drawCircle(accent.copy(alpha = 0.9f), n.r, n.c, style = Stroke(2.dp.toPx()))
+                    drawCircle(accent.copy(alpha = accent.alpha * 0.25f), n.r, n.c, style = Stroke(7.dp.toPx()))
+                    drawCircle(accent.copy(alpha = accent.alpha * 0.9f), n.r, n.c, style = Stroke(2.dp.toPx()))
                     val visits = s.visits[n.w] ?: 0
-                    val name = measurer.measure(n.w.title.of(ru), T.h3.copy(fontFamily = Serif, fontSize = 15.sp, textAlign = TextAlign.Center))
+                    val name = measurer.measure(n.w.title.of(ru), T.h3.copy(fontFamily = Serif, fontSize = 15.sp, color = if (shut) C.dim else C.ink, textAlign = TextAlign.Center), constraints = Constraints(maxWidth = (size.width * 0.38f).toInt()))
+                    // The dashed lines run behind the names, not through them.
+                    drawRoundRect(C.bg, Offset(n.c.x - name.size.width / 2 - 3.dp.toPx(), n.c.y + n.r + 5.dp.toPx()), Size(name.size.width + 6.dp.toPx(), name.size.height + 13.dp.toPx()), CornerRadius(8.dp.toPx()))
                     drawText(name, topLeft = Offset(n.c.x - name.size.width / 2, n.c.y + n.r + 4.dp.toPx()))
-                    val sub = if (n.w == World.WILD) ctx.getString(R.string.worlds_wild_sub) else ctx.getString(R.string.worlds_level, Portal.level(visits), visits)
+                    val sub = if (shut) ctx.getString(R.string.finds_need, n.w.need) else if (n.w == World.WILD) ctx.getString(R.string.worlds_wild_sub) else ctx.getString(R.string.worlds_level, Portal.level(visits), visits)
                     val st = measurer.measure(sub, T.small.copy(fontFamily = Sans, fontSize = 10.5.sp, textAlign = TextAlign.Center))
                     drawText(st, topLeft = Offset(n.c.x - st.size.width / 2, n.c.y + n.r + 4.dp.toPx() + name.size.height))
                 }
@@ -136,6 +148,12 @@ private fun WorldSheet(s: State, w: World) {
     val visits = s.visits[w] ?: 0
     val lv = Portal.level(visits)
     Text(w.title.of(ru), style = T.h2.copy(color = Color(w.accent)))
+    if (!Portal.worldOpen(s, w)) {
+        Text(w.hint.of(ru), style = T.sub, modifier = Modifier.padding(bottom = 10.dp))
+        Text(w.about.of(ru), style = T.body)
+        Text(stringResource(R.string.worlds_shut, w.need, Portal.distinct(s)), style = T.sub, modifier = Modifier.padding(top = 8.dp, bottom = 8.dp))
+        return
+    }
     val days = s.week.withIndex().filter { it.value.on && it.value.world == w }.map { Fmt.dow(ctx, it.index) }
     Text(if (days.isEmpty()) w.hint.of(ru) else days.joinToString(", "), style = T.sub)
     Row(Modifier.padding(vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {

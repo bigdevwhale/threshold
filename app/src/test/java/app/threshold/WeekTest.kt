@@ -104,6 +104,32 @@ class WeekTest {
         assertNull(Portal.guess(Step(Kind.LINK, "YouTube", url = "https://youtu.be/abc")))
     }
 
+    // Issue #5: worlds that are found later.
+    @Test fun newWorldsOpenByDifferentFinds() {
+        fun having(n: Int) = State(finds = Finds.all.take(n).associate { it.key to 3 })
+        assertEquals(World.LIBRARY, Portal.nextWorld(having(14)))
+        assertFalse(Portal.worldOpen(having(14), World.LIBRARY))
+        assertTrue(Portal.worldOpen(having(15), World.LIBRARY))
+        assertEquals(World.KITCHEN, Portal.nextWorld(having(15)))
+        assertNull(Portal.nextWorld(having(35)))
+        assertTrue(World.entries.filter { it.need == 0 }.all { Portal.worldOpen(State(), it) })
+        // The six first worlds and those already open must hold enough to open each next one.
+        World.entries.filter { it.need > 0 }.forEach { w -> assertTrue(World.chosen.filter { it.need < w.need }.sumOf { Finds.of(it).size } >= w.need) }
+        World.chosen.forEach { w -> assertEquals(6, Finds.of(w).size); assertEquals(2, Finds.of(w).count { it.rare }) }
+        assertEquals(Finds.all.size, Finds.byKey.size)
+    }
+
+    @Test fun aWorldIsGuessedOnlyOnceOpen() {
+        val book = Step(Kind.APP, "Яндекс Книги", "ru.yandex.books")
+        assertEquals(World.GARDEN, Portal.guess(book))
+        assertEquals(World.LIBRARY, Portal.guess(book, 15))
+        assertEquals(World.GARDEN, Portal.guess(Step(Kind.LINK, "YouTube · Аудиокнига", url = "https://youtu.be/abc"), 40))
+        val lesson = Step(Kind.APP, "Duolingo", "com.duolingo")
+        assertNull(Portal.guess(lesson, 34))
+        assertEquals(World.STATION, Portal.guess(lesson, 35))
+        assertEquals(World.SPORT, Portal.guess(Step(Kind.LINK, "Урок йоги", url = "https://youtu.be/abc"), 40))
+    }
+
     // Issue #3: a world chosen by hand stayed only until the first step was added.
     @Test fun aPickedWorldStays() {
         val yoga = Step(Kind.LINK, "YouTube", url = "https://youtu.be/abc")
@@ -137,6 +163,24 @@ class WeekTest {
 @Config(sdk = [34])
 class StoreTest {
     private fun day(y: Int, m: Int, d: Int) = LocalDate.of(y, m, d).toEpochDay()
+
+    /** The find that makes fifteen opens the Library, once; the morning after says nothing. */
+    @Test fun aStepOpensAWorld() = kotlinx.coroutines.runBlocking {
+        val c = androidx.test.core.app.ApplicationProvider.getApplicationContext<ThresholdApp>().container
+        val now = System.currentTimeMillis()
+        val today = Week.epochDay(now)
+        val ring = app.threshold.data.Ring(today, now)
+        // Fourteen finds, none of them the garden's, so a new one is certain to fall out there.
+        val had = Finds.all.filter { it.world != World.GARDEN }.take(14).associate { it.key to 1 }
+        val week = State().week.map { it.copy(on = true, world = World.GARDEN) }
+        c.store.update { State(week = week, finds = had, ring = ring) }
+        assertEquals(World.LIBRARY, c.step(now)!!.opened)
+        c.store.update { it.copy(ring = ring) }
+        assertNull(c.step(now)!!.opened)
+        // A book now goes to the Library by itself.
+        c.addStep(2, Step(Kind.APP, "Books", "ru.yandex.books"), on = true)
+        assertEquals(World.LIBRARY, c.store.now().week[2].world)
+    }
 
     @Test fun jsonRoundTrip() {
         val s = DemoSeed.seeded(Week.at(day(2026, 11, 6), 22, 0), true)

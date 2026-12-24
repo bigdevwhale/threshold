@@ -45,7 +45,7 @@ A home-screen widget shows the arch onto tomorrow's world, when it opens, and th
 
 ## The portal
 
-Each morning a portal opens in the arch of your room, onto another world. Each day has its own: news is the City of Dispatches, music the Vinyl Sea, exercise the Mountain Stair, radio the Antenna Isles, films the Night Cinema, a slow Saturday the Misty Garden.
+Each morning a portal opens in the arch of your room, onto another world. Each day has its own: news is the City of Dispatches, music the Vinyl Sea, exercise the Mountain Stair, radio the Antenna Isles, films the Night Cinema, a slow Saturday the Misty Garden. Three more are found later, as finds pile up: the Library of Clouds for reading (15 different finds), the Giant's Kitchen for breakfast (25) and the Star Station for study (35).
 
 The alarm is the portal's hum and bells, rising slowly. To stop it, trace a circle with your finger: the portal opens, and you step through. If you'd rather not, a day can be set to «Open at once»: the app comes up by itself and the phone only asks to be unlocked.
 

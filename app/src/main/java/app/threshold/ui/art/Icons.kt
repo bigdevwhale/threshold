@@ -16,6 +16,10 @@ private val cache = HashMap<String, Path>()
 private fun p(d: String): Path = cache.getOrPut(d) { PathParser().parsePathString(d).toPath() }
 
 private val shapes = mapOf(
+    Shape.BOOK to "M12 6.5C9.5 4.8 6.5 4.3 3 4.5V18c3.500-.2 6.300.3 8.500 1.800z M12.500 19.800C14.700 18.300 17.500 17.800 21 18V4.500c-3.500-.2-6.300.3-8.500 2z",
+    Shape.SPOON to "M12 2c2.600 0 4 2.300 4 5 0 2.300-1.200 4-2.800 4.600L13.600 22h-3.200l.4-10.400C9.200 11 8 9.300 8 7c0-2.700 1.400-5 4-5z",
+    Shape.EGG to "M12 3c3.800 0 6.500 5.500 6.500 10a6.500 7 0 0 1-13 0C5.500 8.500 8.200 3 12 3z",
+    Shape.TUBE to "M10 2h4v3h-4z M9 6h6l2 13H7z M6 20h12v2H6z",
     Shape.FEATHER to "M20 3C11 5 5 12 4 21h1.6c.7-4.6 3.4-8.7 7.4-11-2.6 2.8-4.3 5.8-5 9 6.4-.8 11-7.4 12-16z",
     Shape.DISC to "M12 3a9 9 0 0 1 9 9H12z M12 13.5a1.5 1.5 0 1 1 0 .01z",
     Shape.STONE to "M5 16l2.5-8 7.5-3 5 5.5-1.5 8-9 1.5z",

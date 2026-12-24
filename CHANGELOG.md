@@ -6,6 +6,22 @@ line "<!-- tg", then 2-4 short lines in Russian for users (what is new, what is 
 then close it like any HTML comment. The release notes carry it, and the chat bot posts those lines.
 -->
 
+## [1.2.0] - 2026-12-24
+
+### Added
+- **Three new worlds (#5)**, found as different finds pile up: the Library of Clouds for reading (15), the Giant's Kitchen for breakfast and recipes (25) and the Star Station for study and languages (35). Each has its own scene, two residents and six finds. If you already have enough finds, they're open right after the update.
+- The morning a new world opens, the screen after the step shows it.
+- Books, recipes and lessons go to the new worlds by themselves, once those are open.
+
+### Changed
+- The map of worlds has a new layout, with the names of the worlds clear of the lines.
+
+<!-- tg
+Три новых мира: Библиотека облаков – для чтения, Кухня великана – для завтрака, Звёздная станция – для учёбы и языков
+Они открываются, когда наберётся 15, 25 и 35 разных находок. Если столько уже есть, миры будут открыты сразу после обновления
+В каждом свои жители и шесть находок, две из них редкие
+-->
+
 ## [1.1.1] - 2026-11-13
 
 ### Fixed

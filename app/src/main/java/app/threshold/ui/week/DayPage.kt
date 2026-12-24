@@ -89,7 +89,7 @@ fun DayPage(s: State, i: Int, nav: Nav) {
     var editing by remember { mutableStateOf<Int?>(null) }
     var event by remember { mutableStateOf<Event?>(null) }
     fun set(change: (Day) -> Day) = c.write { setDay(i, change) }
-    fun add(step: Step) = set { day -> Portal.place(day, step) }
+    fun add(step: Step) = c.write { addStep(i, step) }
     // A file either joins the morning or takes the place of the step being edited.
     var fileFor by remember { mutableStateOf<Int?>(null) }
     val pickFile = rememberFilePicker { st ->
@@ -147,11 +147,14 @@ fun DayPage(s: State, i: Int, nav: Nav) {
 
             Label(stringResource(R.string.day_world))
             Text(stringResource(R.string.day_world_b), style = T.sub, modifier = Modifier.padding(bottom = 10.dp))
-            World.chosen.chunked(2).forEach { row ->
+            // A world still to be found isn't offered here, unless the day already has it.
+            World.chosen.filter { Portal.worldOpen(s, it) || it == d.world }.chunked(2).forEach { row ->
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 8.dp)) {
                     row.forEach { w -> WorldChip(w, w == d.world, ru, Modifier.weight(1f)) { set { it.copy(world = w, picked = true) } } }
+                    if (row.size == 1) Spacer(Modifier.weight(1f))
                 }
             }
+            Portal.nextWorld(s)?.let { Text(stringResource(R.string.world_next, it.title.of(ru), it.need, Portal.distinct(s)), style = T.small) }
         }
 
         // The rest of the day: the evening book, the workout, the film. They come whether the morning rings or not.

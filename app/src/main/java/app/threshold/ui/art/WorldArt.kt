@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.runtime.withFrameMillis
 import app.threshold.domain.World
@@ -71,6 +72,9 @@ fun DrawScope.world(world: World, w: Float, h: Float, t: Float) {
         World.RADIO -> radio(w, h, t, u)
         World.CINEMA -> cinema(w, h, t, u)
         World.GARDEN -> garden(w, h, t, u)
+        World.LIBRARY -> library(w, h, t, u)
+        World.KITCHEN -> kitchen(w, h, t, u)
+        World.STATION -> station(w, h, t, u)
         World.WILD -> void(w, h, t, World.WILD.accent, 3f)
     }
 }
@@ -217,6 +221,191 @@ private fun DrawScope.garden(w: Float, h: Float, t: Float, u: Float) {
         val raw = t * 7 * u * (if (k % 2 == 1) 1 else -1) + k * 90 * u
         val x = ((raw % span) + span) % span - w * 0.5f
         drawOval(Color.White.copy(alpha = 0.2f), Offset(x - w * 0.7f, y - 14 * u), Size(w * 1.4f, 28 * u))
+    }
+}
+
+private fun DrawScope.cloud(x: Float, y: Float, s: Float, c: Color) {
+    drawCircle(c, 13 * s, Offset(x - 20 * s, y)); drawCircle(c, 19 * s, Offset(x, y - 7 * s)); drawCircle(c, 14 * s, Offset(x + 21 * s, y - 1 * s))
+    drawRect(c, Offset(x - 20 * s, y - 2 * s), Size(41 * s, 15 * s))
+}
+
+/** A row of clouds shoulder to shoulder from edge to edge, solid below. */
+private fun DrawScope.cloudBank(w: Float, h: Float, y: Float, seed: Int, u: Float, drift: Float, c: Color) {
+    for (i in -1..9) drawCircle(c, (17 + rnd(i + seed) * 15) * u, Offset(i * w / 8 + drift + rnd(i + seed + 30) * 8 * u, y + rnd(i + seed + 60) * 8 * u))
+    drawRect(c, Offset(0f, y + 6 * u), Size(w, h - y))
+}
+
+private val spines = longArrayOf(0xFFB4566B, 0xFF4F6D8F, 0xFFD9A35B, 0xFF6C8A6B, 0xFF7C5A86, 0xFFE3CFA6, 0xFF9C4A3C)
+
+/** A bookcase standing at [x], its foot at [foot]. */
+private fun DrawScope.bookcase(x: Float, top: Float, bw: Float, foot: Float, seed: Int, u: Float) {
+    drawRect(col(0xFF5A3B3A), Offset(x, top), Size(bw, foot - top))
+    drawRect(col(0xFF74504A), Offset(x - 3 * u, top - 4 * u), Size(bw + 6 * u, 5 * u))
+    val sh = 25 * u
+    var y = top + 4 * u; var row = 0
+    while (y < foot) {
+        drawRect(col(0xFF38232A), Offset(x + 3 * u, y), Size(bw - 6 * u, sh - 4 * u))
+        var bx = x + 4 * u; var i = 0
+        while (true) {
+            val k = seed * 97 + row * 13 + i
+            val sw = (3.5f + rnd(k) * 3.5f) * u
+            if (bx + sw > x + bw - 4 * u) break
+            val bh = (12 + rnd(k + 5) * 7) * u
+            if (rnd(k + 9) > 0.1f) {
+                drawRect(col(spines[(rnd(k + 2) * spines.size).toInt().coerceAtMost(spines.size - 1)]), Offset(bx, y + sh - 4 * u - bh), Size(sw - 0.7f * u, bh))
+                drawRect(col(0xFFFFF1D6, 0.45f), Offset(bx, y + sh - 4 * u - bh * 0.75f), Size(sw - 0.7f * u, 1.2f * u))
+            }
+            bx += sw; i++
+        }
+        y += sh; row++
+    }
+}
+
+private fun DrawScope.library(w: Float, h: Float, t: Float, u: Float) {
+    vgrad(w, h, 0f to col(0xFF6F86B8), 0.5f to col(0xFFEDB4BE), 1f to col(0xFFFFE6CC))
+    val sun = Offset(w * 0.5f, h * 0.5f)
+    drawCircle(Brush.radialGradient(listOf(col(0xFFFFF4D8, 0.9f), Color.Transparent), sun, w * 0.45f), w * 0.45f, sun)
+    drawCircle(col(0xFFFFF8E6), w * 0.075f, sun)
+    cloud((t * 3 * u + w * 0.3f) % (w * 1.4f) - w * 0.2f, h * 0.13f, u * 0.8f, Color.White.copy(alpha = 0.5f))
+    cloud((t * 2 * u + w * 1.1f) % (w * 1.4f) - w * 0.2f, h * 0.27f, u * 0.55f, Color.White.copy(alpha = 0.4f))
+    // Far bookcases, half lost in the haze.
+    bookcase(w * 0.3f, h * 0.45f, w * 0.12f, h * 0.72f, 3, u * 0.6f)
+    bookcase(w * 0.6f, h * 0.42f, w * 0.12f, h * 0.72f, 4, u * 0.6f)
+    drawRect(col(0xFFF3C3C4, 0.45f), Offset(w * 0.28f, h * 0.4f), Size(w * 0.46f, h * 0.32f))
+    cloudBank(w, h, h * 0.69f, 11, u, sin(t * 0.3f) * 4 * u, col(0xFFF6D3D3))
+    // Near ones: tall on the left with a ladder, shorter on the right.
+    bookcase(w * 0.03f, h * 0.2f, w * 0.25f, h * 0.84f, 1, u)
+    bookcase(w * 0.74f, h * 0.33f, w * 0.23f, h * 0.84f, 2, u)
+    val rail = col(0xFFC99A62)
+    val a = Offset(w * 0.38f, h * 0.82f); val b = Offset(w * 0.24f, h * 0.27f); val gap = 11 * u
+    drawLine(rail, a, b, 2 * u); drawLine(rail, Offset(a.x + gap, a.y), Offset(b.x + gap, b.y), 2 * u)
+    for (k in 1 until 15) { val p = k / 15f; val x = a.x + (b.x - a.x) * p; val y = a.y + (b.y - a.y) * p; drawLine(rail, Offset(x, y), Offset(x + gap, y), 1.6f * u) }
+    cloudBank(w, h, h * 0.83f, 21, u, sin(t * 0.4f + 1) * 5 * u, col(0xFFFFF3EC))
+    // Open books on the wing.
+    for (k in 0 until 5) {
+        val sp = (9 + rnd(k + 2) * 9) * u
+        val x = (t * sp + rnd(k + 6) * w * 1.4f) % (w * 1.3f) - w * 0.15f
+        val y = h * (0.16f + k * 0.09f) + sin(t * 1.3f + k * 2) * 6 * u
+        val s = (6 + rnd(k) * 4) * u
+        val f = (0.55f + 0.35f * sin(t * 5 + k * 1.7f)) * s
+        drawPath(poly(x, y + 1.5f * u, x - s * 1.4f, y - f + 1.5f * u, x - s * 1.4f, y - f + s, x, y + s * 0.9f + 1.5f * u, x + s * 1.4f, y - f + s, x + s * 1.4f, y - f + 1.5f * u), col(spines[k]))
+        drawPath(poly(x, y, x - s * 1.2f, y - f, x - s * 1.2f, y - f + s * 0.8f, x, y + s * 0.8f), col(0xFFFFFBF0))
+        drawPath(poly(x, y, x + s * 1.2f, y - f, x + s * 1.2f, y - f + s * 0.8f, x, y + s * 0.8f), col(0xFFF1E6D2))
+    }
+}
+
+private fun DrawScope.kitchen(w: Float, h: Float, t: Float, u: Float) {
+    vgrad(w, h, 0f to col(0xFF7A4630), 1f to col(0xFFB9744A))
+    // The window, tall as a cathedral, with morning hills behind it.
+    val wx = w * 0.12f; val wy = h * 0.08f; val ww = w * 0.76f; val wh = h * 0.44f
+    drawRect(col(0xFF4E2A1E), Offset(wx - 7 * u, wy - 7 * u), Size(ww + 14 * u, wh + 14 * u))
+    drawRect(Brush.verticalGradient(listOf(col(0xFF9CC7DC), col(0xFFFFE3AE)), wy, wy + wh), Offset(wx, wy), Size(ww, wh))
+    clipRect(wx, wy, wx + ww, wy + wh) {
+        drawCircle(col(0xFFFFF3CF), w * 0.08f, Offset(w * 0.68f, h * 0.27f))
+        cloud((t * 2.5f * u + w * 0.4f) % (w * 1.4f) - w * 0.2f, h * 0.16f, u * 0.7f, Color.White.copy(alpha = 0.75f))
+        drawOval(col(0xFF9DB878), Offset(w * 0.3f, h * 0.42f), Size(w * 0.9f, h * 0.3f))
+        drawOval(col(0xFF7E9F62), Offset(-w * 0.2f, h * 0.45f), Size(w * 0.85f, h * 0.3f))
+    }
+    val bar = col(0xFF5F3626)
+    drawRect(bar, Offset(w * 0.5f - 3 * u, wy), Size(6 * u, wh)); drawRect(bar, Offset(wx, wy + wh * 0.45f), Size(ww, 5 * u))
+    drawRect(col(0xFF6B3E2B), Offset(wx - 13 * u, wy + wh + 5 * u), Size(ww + 26 * u, 9 * u))
+    // The table top.
+    val ty = h * 0.76f
+    vgrad(w, h, 0f to col(0xFFD79A5E), 0.12f to col(0xFFC08048), 1f to col(0xFF8A5230), top = ty)
+    drawRect(col(0xFFF0BE84), Offset(0f, ty), Size(w, 2.5f * u))
+    for (k in 1 until 5) drawLine(col(0xFF7A4628, 0.35f), Offset(0f, ty + k * k * 4 * u), Offset(w, ty + k * k * 4.2f * u), u)
+    // A cup the size of a house.
+    val cx = w * 0.29f; val cw = w * 0.36f; val top = h * 0.5f; val foot = ty + 10 * u
+    drawOval(Color.Black.copy(alpha = 0.18f), Offset(cx - cw * 0.55f, foot - 7 * u), Size(cw * 1.35f, 14 * u))
+    drawArc(col(0xFFE9E2D2), -80f, 170f, false, Offset(cx + cw * 0.28f, top + 14 * u), Size(cw * 0.45f, (foot - top) * 0.55f), style = Stroke(7 * u))
+    val cup = Path().apply {
+        moveTo(cx - cw / 2, top); lineTo(cx - cw * 0.44f, foot - 9 * u); quadraticTo(cx - cw * 0.42f, foot, cx - cw * 0.3f, foot)
+        lineTo(cx + cw * 0.3f, foot); quadraticTo(cx + cw * 0.42f, foot, cx + cw * 0.44f, foot - 9 * u); lineTo(cx + cw / 2, top); close()
+    }
+    drawPath(cup, Brush.horizontalGradient(listOf(col(0xFFFFF8E8), col(0xFFDDD2BC)), cx - cw / 2, cx + cw / 2))
+    drawRect(col(0xFF5B86A6), Offset(cx - cw * 0.465f, top + (foot - top) * 0.38f), Size(cw * 0.93f, 7 * u))
+    drawOval(col(0xFFEFE6D3), Offset(cx - cw / 2, top - 7 * u), Size(cw, 14 * u))
+    drawOval(col(0xFF6B3A20), Offset(cx - cw * 0.44f, top - 4.5f * u), Size(cw * 0.88f, 10 * u))
+    for (k in 0 until 3) {
+        val p = Path()
+        for (i in 0..14) {
+            val q = i / 14f
+            val x = cx + (k - 1) * 17 * u + sin(q * 6 - t * 1.6f + k) * (2 + q * 6) * u; val y = top - 6 * u - q * 62 * u
+            if (i == 0) p.moveTo(x, y) else p.lineTo(x, y)
+        }
+        drawPath(p, Brush.verticalGradient(listOf(Color.Transparent, Color.White.copy(alpha = 0.55f)), top - 68 * u, top - 6 * u), style = Stroke(4 * u, cap = androidx.compose.ui.graphics.StrokeCap.Round))
+    }
+    // Pancakes, with butter sliding off.
+    val px = w * 0.73f; val pw = w * 0.42f
+    drawOval(Color.Black.copy(alpha = 0.18f), Offset(px - pw * 0.6f, foot - 4 * u), Size(pw * 1.2f, 15 * u))
+    drawOval(col(0xFFF4EDE0), Offset(px - pw * 0.58f, foot - 8 * u), Size(pw * 1.16f, 15 * u))
+    for (k in 0 until 7) {
+        val y = foot - 12 * u - k * 8 * u; val off = (rnd(k + 3) - 0.5f) * 7 * u; val r = pw * (0.94f - k * 0.015f)
+        drawOval(col(0xFFA9622B), Offset(px - r / 2 + off, y + 3 * u), Size(r, 12 * u))
+        drawOval(col(if (k % 2 == 0) 0xFFE9B063 else 0xFFDFA052), Offset(px - r / 2 + off, y), Size(r, 12 * u))
+    }
+    val by = foot - 61 * u
+    drawPath(Path().apply { moveTo(px - 12 * u, by + 5 * u); quadraticTo(px - 20 * u, by + 22 * u, px - 15 * u, by + 27 * u); quadraticTo(px - 8 * u, by + 22 * u, px + 2 * u, by + 5 * u); close() }, col(0xFFFFE07A, 0.9f))
+    drawPath(poly(px - 11 * u, by, px + 2 * u, by - 5 * u, px + 13 * u, by, px + 1 * u, by + 6 * u), col(0xFFFFEFA6))
+    drawPath(poly(px - 11 * u, by, px + 1 * u, by + 6 * u, px + 1 * u, by + 11 * u, px - 11 * u, by + 5 * u), col(0xFFF3CE5E))
+    drawPath(poly(px + 13 * u, by, px + 1 * u, by + 6 * u, px + 1 * u, by + 11 * u, px + 13 * u, by + 5 * u), col(0xFFE2B946))
+    // Someone very small, with a lantern, crossing the table.
+    val mx = (t * 5 * u + w * 0.42f) % (w + 30 * u) - 15 * u; val my = h * 0.91f - abs(sin(t * 5)) * 1.2f * u
+    val ink = col(0xFF3A2018)
+    drawCircle(col(0xFFFFE6A0, 0.28f), 13 * u, Offset(mx + 6 * u, my - 6 * u))
+    drawRect(ink, Offset(mx - 2 * u, my - 9 * u), Size(4 * u, 7 * u)); drawCircle(ink, 2.4f * u, Offset(mx, my - 11 * u))
+    val leg = sin(t * 7) * 2 * u
+    drawLine(ink, Offset(mx, my - 3 * u), Offset(mx + leg, my + 2 * u), 1.4f * u); drawLine(ink, Offset(mx, my - 3 * u), Offset(mx - leg, my + 2 * u), 1.4f * u)
+    drawLine(ink, Offset(mx + 1 * u, my - 7.5f * u), Offset(mx + 6 * u, my - 8 * u), 1.2f * u); drawCircle(col(0xFFFFE28A), 1.9f * u, Offset(mx + 6 * u, my - 6 * u))
+}
+
+private fun DrawScope.station(w: Float, h: Float, t: Float, u: Float) {
+    vgrad(w, h, 0f to col(0xFF070A1C), 0.6f to col(0xFF1A2250), 1f to col(0xFF32407E))
+    stars(w, h, t, 70, 51, u)
+    for (i in 0 until 26) drawRect(Color.White.copy(alpha = 0.4f), Offset(rnd(i + 300) * w, h * (0.5f + rnd(i + 340) * 0.3f)), Size(1.2f * u, 1.2f * u))
+    // A ringed planet far away.
+    val p = Offset(w * 0.77f, h * 0.17f); val pr = w * 0.1f
+    val ring = Size(pr * 4.2f, pr * 1.05f); val ro = Offset(p.x - ring.width / 2, p.y - ring.height / 2)
+    rotate(-18f, p) {
+        drawArc(col(0xFFE8CFA0, 0.75f), 180f, 180f, false, ro, ring, style = Stroke(3 * u))
+        drawCircle(Brush.linearGradient(listOf(col(0xFFF2C58F), col(0xFFA8624F)), Offset(p.x - pr, p.y - pr), Offset(p.x + pr, p.y + pr)), pr, p)
+        drawArc(col(0xFFE8CFA0), 0f, 180f, false, ro, ring, style = Stroke(3 * u))
+    }
+    // The planet below, with its thin air.
+    val g = Offset(w * 0.4f, h * 0.84f + w * 0.95f)
+    drawCircle(col(0xFF7FC3FF, 0.16f), w * 0.99f, g); drawCircle(col(0xFF9BD6FF, 0.35f), w * 0.965f, g)
+    drawCircle(Brush.verticalGradient(listOf(col(0xFF3F82B8), col(0xFF16305C)), g.y - w * 0.95f, h), w * 0.95f, g)
+    drawOval(col(0xFF6FA57A), Offset(w * 0.12f, h * 0.88f), Size(w * 0.34f, h * 0.05f)); drawOval(col(0xFF6FA57A), Offset(w * 0.58f, h * 0.93f), Size(w * 0.3f, h * 0.05f))
+    drawOval(Color.White.copy(alpha = 0.35f), Offset(w * 0.3f + sin(t * 0.2f) * 6 * u, h * 0.905f), Size(w * 0.4f, 5 * u))
+    // The station: a wheel turning round its hub.
+    val c = Offset(w * 0.44f, h * 0.5f); val r = w * 0.27f
+    val hull = col(0xFFC9D3E6); val dark = col(0xFF6C7A9C)
+    drawRect(dark, Offset(c.x - 3 * u, c.y - r * 1.55f), Size(6 * u, r * 3.1f))
+    for (s in listOf(-1f, 1f)) {
+        val y = c.y + s * r * 1.42f
+        for (d in listOf(-1f, 1f)) {
+            val x0 = if (d < 0) c.x - 44 * u else c.x + 6 * u
+            drawRect(col(0xFF2F4C96), Offset(x0, y - 7 * u), Size(38 * u, 14 * u))
+            for (k in 1 until 4) drawLine(col(0xFF7E9BE0), Offset(x0 + k * 9.5f * u, y - 7 * u), Offset(x0 + k * 9.5f * u, y + 7 * u), 0.8f * u)
+            drawLine(col(0xFF7E9BE0), Offset(x0, y), Offset(x0 + 38 * u, y), 0.8f * u)
+        }
+    }
+    rotate(t * 5, c) {
+        for (k in 0 until 3) { val a = k * Math.PI.toFloat() / 3; val dx = kotlin.math.cos(a) * r; val dy = sin(a) * r; drawLine(dark, Offset(c.x - dx, c.y - dy), Offset(c.x + dx, c.y + dy), 5 * u) }
+        drawCircle(dark, r, c, style = Stroke(17 * u)); drawCircle(hull, r, c, style = Stroke(14 * u))
+        for (k in 0 until 24) {
+            val a = k * Math.PI.toFloat() / 12
+            drawCircle(if (rnd(k + 70) > 0.25f) col(0xFFFFD98A) else col(0xFF4A5678), 2.6f * u, Offset(c.x + kotlin.math.cos(a) * r, c.y + sin(a) * r))
+        }
+    }
+    drawCircle(dark, 17 * u, c); drawCircle(hull, 14.5f * u, c); drawCircle(col(0xFF6FA8FF), 7 * u, c); drawCircle(col(0xFFD6E8FF, 0.8f), 2.4f * u, Offset(c.x - 2 * u, c.y - 2 * u))
+    // A ship on its way in.
+    val q = (t * 0.06f + 0.55f) % 1f
+    val s = Offset(w * (1.1f - q * 1.2f), h * (0.72f - q * 0.36f))
+    rotate(-60f, s) {
+        drawPath(poly(s.x - 3 * u, s.y + 8 * u, s.x + 3 * u, s.y + 8 * u, s.x, s.y + (17 + 4 * sin(t * 20)) * u), col(0xFFFFB05A))
+        drawPath(poly(s.x - 8 * u, s.y + 9 * u, s.x - 3 * u, s.y, s.x + 3 * u, s.y, s.x + 8 * u, s.y + 9 * u), col(0xFFD9584A))
+        drawOval(col(0xFFF3F1EA), Offset(s.x - 5 * u, s.y - 14 * u), Size(10 * u, 24 * u)); drawCircle(col(0xFF5B8FD0), 2.4f * u, Offset(s.x, s.y - 4 * u))
     }
 }
 

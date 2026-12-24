@@ -58,7 +58,7 @@ fun ShareSheet(s: State, text: String?, nav: Nav) {
         Spacer(Modifier.height(10.dp))
         s.week.forEachIndexed { i, d ->
             Row(Modifier.fillMaxWidth().clickable {
-                c.write { setDay(i) { day -> Portal.place(day, step).copy(on = true) } }
+                c.write { addStep(i, step, on = true) }
                 c.shared.value = null
                 nav.toast(ctx.getString(R.string.toast_added, Fmt.dow(ctx, i)))
             }.padding(vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {

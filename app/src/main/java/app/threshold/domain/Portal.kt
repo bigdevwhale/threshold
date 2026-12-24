@@ -61,18 +61,29 @@ object Portal {
 
     fun distinct(s: State) = s.finds.count { it.value > 0 }
 
+    fun worldOpen(s: State, w: World) = distinct(s) >= w.need
+
+    /** The world still to be found next, or null when all are open. */
+    fun nextWorld(s: State): World? = World.chosen.filter { !worldOpen(s, it) }.minByOrNull { it.need }
+
     fun frameOpen(s: State, f: Frame) = distinct(s) >= f.need
 
     /**
      * The world a step most likely belongs to, from where it leads; null when nothing gives it away (a bare YouTube
      * link can be news, yoga or an audiobook alike).
+     * [have] is how many different finds there are: a world not opened yet is never guessed.
      */
-    fun guess(step: Step): World? {
+    fun guess(step: Step, have: Int = 0): World? {
         if (step.kind == Kind.RADIO) return World.RADIO
         val text = (step.url + " " + step.pkg + " " + step.label).lowercase()
         fun has(vararg w: String) = w.any { it in text }
+        fun open(w: World) = have >= w.need
         return when {
             has("зарядк", "йог", "workout", "fitness", "yoga", "stretch", "растяжк", "тренир", "пилатес", "pilates") -> World.SPORT
+            open(World.STATION) && has("duolingo", "ankidroid", "lingualeo", "stepik", "coursera", "урок", "английск", "lesson", "learn english") -> World.STATION
+            open(World.KITCHEN) && has("рецепт", "завтрак", "готовим", "recipe", "breakfast", "cooking") -> World.KITCHEN
+            open(World.LIBRARY) && !has("podcast", "подкаст", "audiobook", "аудиокниг", "storytel") &&
+                has("litres", "литрес", "bookmate", "букмейт", "книг", "books.yandex", "yandex.books", "kindle", "reader") -> World.LIBRARY
             has("podcast", "подкаст", "audiobook", "аудиокниг", "storytel", "litres", "литрес", "bookmate", "букмейт", "книг", "books.yandex") -> World.GARDEN
             has("новост", "news", "meduza", "rbc", "tass", "lenta", "дайджест", "digest") -> World.NEWS
             has("kinopoisk", "кинопоиск", "ivi.ru", "okko", "netflix", "kion", "wink.ru", "start.ru", "кино", "film", "movie", "serial", "сериал") -> World.CINEMA
@@ -86,8 +97,8 @@ object Portal {
      * [step] added to the morning of [day]. The first step chooses the world, unless the user already has: a world
      * picked by hand stays.
      */
-    fun place(day: Day, step: Step): Day {
-        val world = if (day.picked || day.steps.isNotEmpty()) day.world else guess(step) ?: day.world
+    fun place(day: Day, step: Step, have: Int = 0): Day {
+        val world = if (day.picked || day.steps.isNotEmpty()) day.world else guess(step, have) ?: day.world
         return day.copy(steps = day.steps + step, world = world)
     }
 }

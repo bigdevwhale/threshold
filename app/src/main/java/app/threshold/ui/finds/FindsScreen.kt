@@ -56,6 +56,7 @@ fun FindsScreen(s: State, nav: Nav) {
         World.entries.forEach { w ->
             val list = Finds.of(w)
             if (w == World.WILD && list.none { (s.finds[it.key] ?: 0) > 0 } && !s.wild) return@forEach
+            if (!Portal.worldOpen(s, w)) return@forEach
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 20.dp, bottom = 8.dp)) {
                 Box(Modifier.size(9.dp).clip(CircleShape).background(Color(w.accent)))
                 Text(w.title.of(ru), style = T.h3, modifier = Modifier.padding(start = 8.dp))
@@ -81,6 +82,9 @@ fun FindsScreen(s: State, nav: Nav) {
                     repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
+        }
+        Portal.nextWorld(s)?.let { w ->
+            Text(stringResource(R.string.world_next, w.title.of(ru), w.need, have), style = T.sub, modifier = Modifier.padding(top = 14.dp))
         }
         Label(stringResource(R.string.finds_frame))
         Text(stringResource(R.string.finds_frame_b), style = T.sub, modifier = Modifier.padding(bottom = 10.dp))

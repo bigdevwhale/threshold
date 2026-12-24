@@ -21,7 +21,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
 /** What came through the portal this morning, for the alarm screen. */
-data class Stepped(val world: World, val steps: List<Step>, val finds: List<Find>, val at: Long, val test: Boolean, val wild: Boolean, val snoozes: Int, val day: Long = -1)
+data class Stepped(val world: World, val steps: List<Step>, val finds: List<Find>, val at: Long, val test: Boolean, val wild: Boolean, val snoozes: Int, val day: Long = -1, /** A new world these finds have opened. */ val opened: World? = null)
 
 /** Debug builds only: a chain step can last seconds instead of minutes, to test it without waiting. */
 object Debug {
@@ -56,6 +56,11 @@ class AppContainer(context: Context) {
     suspend fun setDay(i: Int, change: (app.threshold.data.Day) -> app.threshold.data.Day) =
         store.update { s -> s.copy(week = s.week.mapIndexed { j, d -> if (j == i) change(d) else d }) }
 
+    /** [step] joins the morning of day [i] of the week; [on] also switches that day's alarm on. */
+    suspend fun addStep(i: Int, step: Step, on: Boolean = false) = store.update { s ->
+        s.copy(week = s.week.mapIndexed { j, d -> if (j == i) Portal.place(d, step, Portal.distinct(s)).let { if (on) it.copy(on = true) else it } else d })
+    }
+
     /**
      * The step through the portal: the morning is written down with what fell out of the world,
      * and the chain and the «пора» are set.
@@ -71,10 +76,11 @@ class AppContainer(context: Context) {
             }
             val charge = Portal.charge(s.closedAt, r.start)
             val finds = Portal.roll(s.finds, m.world, Portal.count(charge, r.snoozes))
-            out = Stepped(m.world, m.steps, finds, now, false, m.wild, r.snoozes, r.day)
             val wake = Wake(now, m.world, r.snoozes, ((now - r.start) / 1000).toInt().coerceAtLeast(0), finds.map { it.key }, wild = m.wild)
             var owned = s.finds
             finds.forEach { f -> owned = owned + (f.key to (owned[f.key] ?: 0) + 1) }
+            val opened = Portal.nextWorld(s)?.takeIf { Portal.worldOpen(s.copy(finds = owned), it) }
+            out = Stepped(m.world, m.steps, finds, now, false, m.wild, r.snoozes, r.day, opened)
             s.copy(
                 ring = null,
                 lastDone = maxOf(s.lastDone, r.day),

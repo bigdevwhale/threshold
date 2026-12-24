@@ -66,6 +66,7 @@ import app.threshold.ui.Btn
 import app.threshold.ui.Fmt
 import app.threshold.ui.art.ArchBox
 import app.threshold.ui.art.FindIcon
+import app.threshold.ui.art.PortalView
 import app.threshold.ui.art.portal
 import app.threshold.ui.art.rememberTime
 import app.threshold.ui.theme.C
@@ -185,7 +186,7 @@ internal fun AlarmScreen(s: State, activity: AlarmActivity?, phase0: Phase = Pha
                 RingService.step(app, keepRadio = first?.kind == Kind.RADIO)
                 val found = st?.finds.orEmpty()
                 if (found.isNotEmpty()) kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
-                    android.widget.Toast.makeText(app, app.getString(R.string.al_auto_found, found.joinToString(", ") { it.name.of(ru) }), android.widget.Toast.LENGTH_LONG).show()
+                    android.widget.Toast.makeText(app, app.getString(R.string.al_auto_found, found.joinToString(", ") { it.name.of(ru) }) + (st?.opened?.let { "\n" + app.getString(R.string.al_world_open, it.title.of(ru)) } ?: ""), android.widget.Toast.LENGTH_LONG).show()
                 }
             }
             if (open && first != null && !Launch.open(ctx, first)) android.widget.Toast.makeText(ctx, R.string.toast_cant_open, android.widget.Toast.LENGTH_LONG).show()
@@ -295,6 +296,10 @@ private fun Result(st: Stepped?, activity: AlarmActivity?) {
                             if (f.rare) Text(stringResource(R.string.finds_rare), style = T.small.copy(color = C.gold))
                         }
                     }
+                }
+                st.opened?.let { w ->
+                    PortalView(w, 1f, Frames.of("stone"), Modifier.padding(top = 18.dp).size(110.dp, 150.dp), widthFrac = 0.8f, still = true)
+                    Text(stringResource(R.string.al_world_open, w.title.of(ru)), style = T.h3.copy(color = Color(w.accent)), textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp))
                 }
             }
         }

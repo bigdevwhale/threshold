@@ -6,12 +6,15 @@ data class L(val en: String, val ru: String) {
 }
 
 /** The shape a find is drawn with. */
-enum class Shape { FEATHER, DISC, STONE, BULB, TICKET, LEAF, KEY, STAR, CRYSTAL, SHELL, FLAG, BOTTLE, DROP, CIRCLE }
+enum class Shape { BOOK, SPOON, EGG, TUBE, FEATHER, DISC, STONE, BULB, TICKET, LEAF, KEY, STAR, CRYSTAL, SHELL, FLAG, BOTTLE, DROP, CIRCLE }
 
 data class Resident(val name: L, val level: Int, val line: L)
 
-/** The worlds behind the portal. Each is one kind of morning; the user picks which world a day opens onto. */
-enum class World(val accent: Long, val title: L, val hint: L, val about: L, val shape: Shape, val residents: List<Resident>) {
+/**
+ * The worlds behind the portal. Each is one kind of morning; the user picks which world a day opens onto. A world with
+ * a [need] is found later: it opens once that many different finds are on the shelf.
+ */
+enum class World(val accent: Long, val title: L, val hint: L, val about: L, val shape: Shape, val residents: List<Resident>, val need: Int = 0) {
     NEWS(
         0xFFFFC878, L("City of Dispatches", "Город депеш"), L("news, podcasts", "новости, подкасты"),
         L("Towers between which paper dispatch birds fly off every morning.", "Город башен, между которыми по утрам разлетаются бумажные птицы-депеши."),
@@ -65,6 +68,36 @@ enum class World(val accent: Long, val title: L, val hint: L, val about: L, val 
             Resident(L("The gardener", "Садовница"), 2, L("Waters the mist so it lasts till noon.", "Поливает туман, чтобы он продержался до полудня.")),
             Resident(L("The hedgehog watchman", "Ёж-сторож"), 4, L("Guards the path and snores.", "Сторожит тропинку и сопит.")),
         ),
+    ),
+    LIBRARY(
+        0xFFF7B8D0, L("Library of Clouds", "Библиотека облаков"), L("books, reading", "книги, чтение"),
+        L("Bookcases stand right on the clouds. A book left open flies off to look for its reader.", "Книжные шкафы стоят прямо на облаках. Если оставить книгу открытой, она улетит искать себе читателя."),
+        Shape.BOOK,
+        listOf(
+            Resident(L("The librarian", "Библиотекарша"), 2, L("Shelves the clouds by alphabet, the lightest ones on top.", "Расставляет облака по алфавиту, самые лёгкие – на верхнюю полку.")),
+            Resident(L("The library cat", "Библиотечный кот"), 4, L("Always sleeps on the very book you need.", "Всегда спит именно на той книге, которая вам нужна.")),
+        ),
+        need = 15,
+    ),
+    KITCHEN(
+        0xFFFFA65C, L("Giant's Kitchen", "Кухня великана"), L("breakfast, recipes", "завтрак, рецепты"),
+        L("The cup here is the size of a house, and the smell of pancakes reaches the next valley.", "Чашка здесь размером с дом, а блинами пахнет до соседней долины."),
+        Shape.SPOON,
+        listOf(
+            Resident(L("The giantess", "Великанша"), 2, L("Bakes pancakes as wide as a town square and apologises for how small they are.", "Печёт блины размером с площадь и извиняется, что вышли маленькие.")),
+            Resident(L("The mouse cook", "Мышь-повариха"), 4, L("Salts the soup from a stepladder.", "Солит суп, стоя на стремянке.")),
+        ),
+        need = 25,
+    ),
+    STATION(
+        0xFF6FA8FF, L("Star Station", "Звёздная станция"), L("study, languages", "учёба, языки"),
+        L("A station where ships from every planet call. In the morning they all learn to say hello to each other.", "Станция, куда заходят корабли со всех планет. По утрам здесь учатся здороваться друг с другом."),
+        Shape.CIRCLE,
+        listOf(
+            Resident(L("The station keeper", "Дежурная по станции"), 2, L("Can say «good morning» in forty languages.", "Умеет сказать «доброе утро» на сорока языках.")),
+            Resident(L("The robot interpreter", "Робот-переводчик"), 4, L("Makes mistakes on purpose, so that learning is more fun for you.", "Нарочно делает ошибки, чтобы вам было веселее учиться.")),
+        ),
+        need = 35,
     ),
     WILD(
         0xFFDC8CFF, L("Wild World", "Дикий мир"), L("a surprise from your «someday» list", "сюрприз из списка «когда-нибудь»"),
@@ -125,6 +158,27 @@ object Finds {
         f("garden_snail", World.GARDEN, "Snail shell", "Ракушка улитки", shape = Shape.SHELL),
         f("garden_clock", World.GARDEN, "Clock flower", "Цветок-часы", true, shape = Shape.STAR),
         f("garden_moth", World.GARDEN, "Moon moth", "Лунная бабочка", true, shape = Shape.FEATHER),
+
+        f("lib_page", World.LIBRARY, "Cloud page", "Облачная страница"),
+        f("lib_mark", World.LIBRARY, "Swallow bookmark", "Закладка-ласточка", shape = Shape.FEATHER),
+        f("lib_card", World.LIBRARY, "Library card", "Читательский билет", shape = Shape.TICKET),
+        f("lib_ink", World.LIBRARY, "Rain ink", "Дождевые чернила", shape = Shape.BOTTLE),
+        f("lib_unwritten", World.LIBRARY, "Unwritten book", "Ненаписанная книга", true),
+        f("lib_key", World.LIBRARY, "Key to the top shelf", "Ключ от верхней полки", true, shape = Shape.KEY),
+
+        f("kitchen_spoon", World.KITCHEN, "Giant's teaspoon", "Чайная ложка великана"),
+        f("kitchen_crumb", World.KITCHEN, "Crumb the size of a loaf", "Крошка размером с буханку", shape = Shape.STONE),
+        f("kitchen_bean", World.KITCHEN, "Magic bean", "Волшебный боб", shape = Shape.DROP),
+        f("kitchen_label", World.KITCHEN, "Jam label", "Этикетка от варенья", shape = Shape.TICKET),
+        f("kitchen_egg", World.KITCHEN, "Golden egg", "Золотое яйцо", true, shape = Shape.EGG),
+        f("kitchen_recipe", World.KITCHEN, "Pancake recipe", "Рецепт тех самых блинов", true, shape = Shape.BOOK),
+
+        f("station_patch", World.STATION, "Crew patch", "Нашивка экипажа"),
+        f("station_chart", World.STATION, "Star chart", "Звёздная карта", shape = Shape.TICKET),
+        f("station_rock", World.STATION, "Chip of a meteorite", "Осколок метеорита", shape = Shape.STONE),
+        f("station_tube", World.STATION, "Tube of borscht", "Тюбик борща", shape = Shape.TUBE),
+        f("station_phrase", World.STATION, "Phrasebook of all planets", "Разговорник всех планет", true, shape = Shape.BOOK),
+        f("station_star", World.STATION, "Pocket star", "Карманная звезда", true, shape = Shape.STAR),
 
         f("wild_key", World.WILD, "Key to no door", "Ключ без двери"),
         f("wild_map", World.WILD, "Scrap of a strange map", "Обрывок чужой карты", shape = Shape.TICKET),
